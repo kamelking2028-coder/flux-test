@@ -1,0 +1,19 @@
+{
+  "id": "./",
+  "name": "FLUX-IA — Studio de création",
+  "short_name": "FLUX-IA",
+  "description": "Crée des images avec l'intelligence artificielle.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0d0f17",
+  "theme_color": "#10121b",
+  "icons": [
+    {
+      "src": "./assets/flux-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
