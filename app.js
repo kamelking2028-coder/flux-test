@@ -1,6 +1,6 @@
 (() => {
   'use strict';
-  const API_URL = 'https://ia-image-api.onrender.com/api.php';
+  const API_URL = 'https://flux-ia-server.onrender.com/api.php';
   
   const DB_NAME = 'flux-ia-gallery';
   const STORE_NAME = 'images';
