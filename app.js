@@ -140,14 +140,36 @@
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ prompt, model: 'openjourney' })
       });
-      let data;
-      try { data = await response.json(); }
-      catch { throw new Error(`Réponse inattendue du serveur (HTTP ${response.status}).`); }
-      if (!response.ok || !data.image_base64) {
-        const detail = data && (data.error || data.message) ? ` : ${data.error || data.message}` : '';
-        throw new Error((data && data.code ? `Erreur API (${data.code})` : `La génération a échoué (HTTP ${response.status})`) + detail);
+      
+    try {
+      const response = await fetch(API_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ prompt })
+      });
+
+      if (!response.ok) {
+        let detail = `Erreur HTTP ${response.status}`;
+        try {
+          const data = await response.json();
+          detail = data.error || detail;
+        } catch {}
+        throw new Error(detail);
       }
-      currentImage = data.image_base64.startsWith('data:image/') ? data.image_base64 : `data:image/png;base64,${data.image_base64}`;
+
+      const blob = await response.blob();
+
+      if (!blob.size || !blob.type.startsWith('image/')) {
+        throw new Error('La passerelle Cloudflare n’a pas renvoyé une image.');
+      }
+
+      currentImage = await new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = () => reject(new Error('Impossible de lire l’image reçue.'));
+        reader.readAsDataURL(blob);
+      });
+
       resultImage.src = currentImage;
       resultImage.hidden = false;
       $('result-placeholder').hidden = true;
@@ -155,10 +177,15 @@
       $('save-gallery').disabled = false;
       setStatus('Image créée avec succès !');
       resultPanel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+
     } catch (error) {
       console.error('FLUX-IA generation error:', error);
-      setStatus(error.message || 'Erreur de connexion à l’API. Réessaie dans un instant.', true);
-    } finally { setBusy(false); }
+      setStatus(error.message || 'Erreur de connexion à la passerelle.', true);
+    } finally {
+      setBusy(false);
+    }
+
+      
   });
 
   $('download').addEventListener('click', () => {
