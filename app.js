@@ -133,8 +133,8 @@
     $('result-placeholder').hidden = false;
     $('download').disabled = true;
     $('save-gallery').disabled = true;
-    setBusy(true);
-    setBusy(true); setStatus('FLUX-IA prépare ton image. Cela peut prendre un moment…');
+    setBusy(true); 
+    setStatus('FLUX-IA prépare ton image. Cela peut prendre un moment…');
    
     try {
       const response = await fetch(API_URL, {
