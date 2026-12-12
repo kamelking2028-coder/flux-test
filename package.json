@@ -1,13 +1,13 @@
-
 {
   "name": "flux-ia-server",
   "version": "1.0.0",
-  "description": "Serveur de génération d'images FLUX-IA",
+  "description": "Serveur de génération d'images et de vidéos FLUX-IA",
   "main": "server.js",
   "scripts": {
     "start": "node server.js"
   },
   "dependencies": {
+    "@gradio/client": "^1.15.0",
     "@huggingface/inference": "^4.0.0",
     "cors": "^2.8.5",
     "express": "^4.21.2"
