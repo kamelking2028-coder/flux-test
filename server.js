@@ -65,6 +65,14 @@ app.post("/api.php", async (req, res) => {
 // ==================================================
 // NOUVELLE ROUTE : GENERATION DE VIDEOS WAN 2.2
 // ==================================================
+ // ==================================================
+ // GENERATION VIDEO WAN 2.2
+ // Lancement et suivi séparés
+ // ==================================================
+
+const { randomUUID } = require("crypto");
+
+const videoJobs = new Map();
 
 let gradioClientPromise = null;
 
@@ -76,42 +84,39 @@ async function getGradioClient() {
       const token = process.env.HF_KEY;
 
       if (!token) {
-        throw new Error("La variable HF_KEY est absente sur Render.");
+        throw new Error("HF_KEY absente dans Render.");
       }
 
-      return await Client.connect(
+      return Client.connect(
         "hf-Asdqqq/wan2-2-i2v-v3",
         { token }
       );
-    })();
+    })().catch(error => {
+      gradioClientPromise = null;
+      throw error;
+    });
   }
 
   return gradioClientPromise;
 }
 
-app.post("/api/video", async (req, res) => {
+// 1. Lancer une génération vidéo
+app.post("/api/video/start", async (req, res) => {
   try {
-    const { imageBase64, prompt, mimeType } = req.body;
+    const { imageBase64, prompt } = req.body;
 
     if (!process.env.HF_KEY) {
       return res.status(500).json({
-        error: "HF_KEY absente dans les variables Render."
+        error: "HF_KEY absente dans Render."
       });
     }
 
-    if (!imageBase64) {
+    if (!imageBase64 || !prompt || !prompt.trim()) {
       return res.status(400).json({
-        error: "Image manquante."
+        error: "Image ou description manquante."
       });
     }
 
-    if (!prompt || !prompt.trim()) {
-      return res.status(400).json({
-        error: "Description de la vidéo manquante."
-      });
-    }
-
-    // Accepte une image base64 avec ou sans préfixe data:
     const cleanBase64 = imageBase64.replace(
       /^data:image\/[a-zA-Z0-9.+-]+;base64,/,
       ""
@@ -121,64 +126,147 @@ app.post("/api/video", async (req, res) => {
 
     if (!imageBuffer.length) {
       return res.status(400).json({
-        error: "Le fichier image est invalide."
+        error: "Image invalide."
       });
     }
-
-    console.log("Connexion au Space Wan 2.2...");
 
     const { handle_file } = await import("@gradio/client");
     const client = await getGradioClient();
 
     const imageFile = handle_file(imageBuffer);
 
-    console.log("Envoi de l'image à Wan 2.2...");
+    const jobId = randomUUID();
 
-    const result = await client.predict("/generate_video", [
-      imageFile,                 // input_image
-      null,                      // last_image
-      prompt,                    // prompt
-      6,                         // steps
-      "",                        // negative_prompt
-      3.5,                       // duration_seconds
-      1,                         // guidance_scale
-      1,                         // guidance_scale_2
-      42,                        // seed
-      true,                      // randomize_seed
-      6,                         // quality
-      "UniPCMultistep",           // scheduler
-      3,                         // flow_shift
-      "16",                      // frame_multiplier
-      true,                      // safe_mode
-      [],                        // lora_groups
-      true                       // video_component
+    videoJobs.set(jobId, {
+      status: "queued",
+      message: "Vidéo placée dans la file d'attente.",
+      videoUrl: null,
+      error: null
+    });
+
+    const submission = client.submit("/generate_video", [
+      imageFile,
+      null,
+      prompt.trim(),
+      6,
+      "",
+      3.5,
+      1,
+      1,
+      42,
+      true,
+      6,
+      "UniPCMultistep",
+      3,
+      "16",
+      true,
+      [],
+      true
     ]);
 
-    const videoFile = result.data && result.data[0];
+    // Le travail continue indépendamment de la requête du navigateur.
+    (async () => {
+      try {
+        for await (const msg of submission) {
+          const job = videoJobs.get(jobId);
+          if (!job) break;
 
-    if (!videoFile || !videoFile.url) {
-      console.error("Réponse Gradio inattendue:", result.data);
+          if (msg.type === "status") {
+            job.status = msg.stage || "generating";
+            job.message = msg.message ||
+              (msg.stage === "pending"
+                ? "En attente du GPU..."
+                : "Génération vidéo en cours...");
+            job.position = msg.position ?? null;
+            job.eta = msg.eta ?? null;
+          }
 
-      return res.status(502).json({
-        error: "Wan 2.2 n'a pas renvoyé de fichier vidéo exploitable."
+          if (msg.type === "data") {
+            const video = msg.data && msg.data[0];
+
+            if (video && video.url) {
+              job.status = "complete";
+              job.message = "Vidéo terminée !";
+              job.videoUrl = video.url;
+            }
+          }
+        }
+
+        const job = videoJobs.get(jobId);
+
+        if (job && job.status !== "complete") {
+          job.status = "error";
+          job.error = "La génération n'a pas renvoyé de vidéo.";
+          job.message = job.error;
+        }
+      } catch (error) {
+        console.error("Erreur Wan 2.2:", error);
+
+        const job = videoJobs.get(jobId);
+
+        if (job) {
+          job.status = "error";
+          job.error = error.message;
+          job.message = "Échec de la génération vidéo.";
+        }
+      }
+    })();
+
+    res.json({
+      success: true,
+      jobId,
+      message: "Génération vidéo lancée."
+    });
+
+  } catch (error) {
+    console.error("Erreur lancement vidéo:", error);
+
+    res.status(500).json({
+      error: error.message
+    });
+  }
+});
+
+// 2. Consulter l'état de la génération
+app.get("/api/video/status/:id", (req, res) => {
+  const job = videoJobs.get(req.params.id);
+
+  if (!job) {
+    return res.status(404).json({
+      error: "Génération introuvable."
+    });
+  }
+
+  res.json({
+    status: job.status,
+    message: job.message,
+    position: job.position ?? null,
+    eta: job.eta ?? null,
+    error: job.error,
+    videoReady: Boolean(job.videoUrl)
+  });
+});
+
+// 3. Récupérer la vidéo terminée
+app.get("/api/video/file/:id", async (req, res) => {
+  try {
+    const job = videoJobs.get(req.params.id);
+
+    if (!job || !job.videoUrl) {
+      return res.status(404).json({
+        error: "Vidéo pas encore disponible."
       });
     }
 
-    console.log("Vidéo générée. Récupération du fichier...");
+    const response = await fetch(job.videoUrl);
 
-    const videoResponse = await fetch(videoFile.url);
-
-    if (!videoResponse.ok) {
-      throw new Error("Impossible de récupérer la vidéo générée.");
+    if (!response.ok) {
+      throw new Error("Impossible de récupérer la vidéo.");
     }
-
-    const videoBuffer = Buffer.from(
-      await videoResponse.arrayBuffer()
-    );
 
     res.setHeader(
       "Content-Type",
-      videoResponse.headers.get("content-type") || "video/mp4"
+      response.headers.get("content-type") || "video/mp4"
     );
 
     res.setHeader(
@@ -186,18 +274,21 @@ app.post("/api/video", async (req, res) => {
       'inline; filename="flux-ia-video.mp4"'
     );
 
+    const videoBuffer = Buffer.from(
+      await response.arrayBuffer()
+    );
+
     res.send(videoBuffer);
 
-    console.log("Vidéo envoyée avec succès.");
-
   } catch (error) {
-    console.error("Erreur génération vidéo:", error);
+    console.error("Erreur récupération vidéo:", error);
 
     res.status(500).json({
-      error: error.message || "Erreur pendant la génération vidéo."
+      error: error.message
     });
   }
 });
+
 
 // ==================================================
 // DEMARRAGE DU SERVEUR
