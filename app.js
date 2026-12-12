@@ -207,4 +207,138 @@
 
   renderGallery();
   //window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(error => console.warn('Service worker non enregistré:', error)));
-  })();
+  
+// =====================================
+// FLUX-IA : GÉNÉRATION VIDÉO WAN 2.2
+// =====================================
+
+const VIDEO_API = "https://flux-ia-server.onrender.com";
+
+const videoImage = document.getElementById("video-image");
+const videoPrompt = document.getElementById("video-prompt");
+const generateVideoBtn = document.getElementById("generate-video");
+const videoStatus = document.getElementById("video-status");
+const videoResultPanel = document.getElementById("video-result-panel");
+const videoResult = document.getElementById("video-result");
+
+if (
+  videoImage &&
+  videoPrompt &&
+  generateVideoBtn &&
+  videoStatus &&
+  videoResultPanel &&
+  videoResult
+) {
+  async function waitForVideo(jobId) {
+    const maxAttempts = 600;
+
+    for (let attempt = 0; attempt < maxAttempts; attempt++) {
+      await new Promise(resolve => setTimeout(resolve, 4000));
+
+      const response = await fetch(
+        `${VIDEO_API}/api/video/status/${encodeURIComponent(jobId)}`
+      );
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.error || "Erreur pendant la vérification.");
+      }
+
+      videoStatus.textContent = data.message || "Vidéo en cours de création...";
+
+      if (data.status === "error") {
+        throw new Error(data.error || data.message || "La génération a échoué.");
+      }
+
+      if (
+        data.status === "complete" ||
+        data.status === "completed" ||
+        data.videoReady === true
+      ) {
+        videoResult.src =
+          `${VIDEO_API}/api/video/file/${encodeURIComponent(jobId)}`;
+
+        videoResultPanel.hidden = false;
+        videoStatus.textContent = "Vidéo terminée ! 🎉";
+        return;
+      }
+    }
+
+    throw new Error("La génération prend trop de temps. Réessaie plus tard.");
+  }
+
+  generateVideoBtn.addEventListener("click", async () => {
+    const file = videoImage.files[0];
+    const prompt = videoPrompt.value.trim();
+
+    if (!file) {
+      videoStatus.textContent = "Choisis d'abord une image.";
+      return;
+    }
+
+    if (!file.type.startsWith("image/")) {
+      videoStatus.textContent = "Le fichier choisi doit être une image.";
+      return;
+    }
+
+    if (file.size > 14 * 1024 * 1024) {
+      videoStatus.textContent =
+        "Image trop lourde. Choisis une image de moins de 14 Mo.";
+      return;
+    }
+
+    if (!prompt) {
+      videoStatus.textContent = "Décris le mouvement souhaité.";
+      return;
+    }
+
+    generateVideoBtn.disabled = true;
+    videoResultPanel.hidden = true;
+    videoResult.removeAttribute("src");
+    videoStatus.textContent = "Préparation de ton image...";
+
+    try {
+      const imageBase64 = await new Promise((resolve, reject) => {
+        const reader = new FileReader();
+
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = () => reject(new Error("Impossible de lire l'image."));
+
+        reader.readAsDataURL(file);
+      });
+
+      videoStatus.textContent = "Envoi de la demande à Wan 2.2...";
+
+      const response = await fetch(`${VIDEO_API}/api/video/start`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+          imageBase64,
+          prompt
+        })
+      });
+
+      const data = await response.json();
+
+      if (!response.ok || !data.jobId) {
+        throw new Error(data.error || "Impossible de démarrer la génération.");
+      }
+
+      videoStatus.textContent = data.message || "Génération lancée...";
+
+      await waitForVideo(data.jobId);
+
+    } catch (error) {
+      console.error("Erreur vidéo :", error);
+      videoStatus.textContent = "Erreur : " + error.message;
+    } finally {
+      generateVideoBtn.disabled = false;
+    }
+  });
+}
+
+  
+})();
