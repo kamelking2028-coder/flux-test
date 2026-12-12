@@ -1,4 +1,79 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#10121b">
+  <meta name="description" content="FLUX-IA : crée des images originales avec l'intelligence artificielle.">
+  <title>FLUX-IA — Studio de création</title>
+  <link rel="icon" href="./assets/flux-icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./style.css">
+  <link rel="manifest" href="./manifest.json">
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <a class="brand" href="./" aria-label="FLUX-IA accueil">
+        <span class="brand-mark">F</span>
+        <span>FLUX<span class="brand-accent">-IA</span></span>
+      </a>
+      <nav class="top-nav" aria-label="Navigation principale">
+        <a class="nav-link active" href="#images">Images</a>
+        <a class="nav-link" href="#gallery">Ma galerie</a>
+        <a class="nav-link" href="#videos">Vidéos</a>
+        
+      </nav>
+      <span class="status-pill"><i></i> Studio IA</span>
+    </header>
 
+    <main>
+      <section class="hero" id="images">
+        <div class="hero-copy">
+          <p class="eyebrow"><span></span> TON STUDIO CRÉATIF IA</p>
+          <h1>Donne vie à<br><em>ton imagination.</em></h1>
+          <p class="hero-text">Décris ce que tu imagines. FLUX-IA le transforme en image.</p>
+        </div>
+        <div class="hero-orbit" aria-hidden="true">
+          <div class="orbit orbit-one"></div><div class="orbit orbit-two"></div>
+          <div class="orbit-core">✦</div><span class="spark spark-a">✧</span><span class="spark spark-b">✦</span>
+        </div>
+      </section>
+
+      <section class="workspace" aria-label="Générateur d'images">
+        <div class="section-heading">
+          <div><p class="eyebrow">01 / CRÉATION</p><h2>Générateur d'images</h2></div>
+          <span class="engine-label"><span></span> OpenJourney</span>
+        </div>
+        <div class="prompt-card">
+          <label for="prompt">Décris l'image que tu souhaites créer</label>
+          <textarea id="prompt" maxlength="1200" placeholder="Ex. : Une ville futuriste au coucher du soleil, architecture lumineuse, ambiance cinématographique…" rows="4"></textarea>
+          <div class="prompt-footer">
+            <span id="char-count">0 / 1200</span>
+            <button id="clear-prompt" class="text-button" type="button">Effacer</button>
+          </div>
+          <div class="suggestions" aria-label="Idées de prompts">
+            <span>Essayer :</span>
+            <button type="button" class="suggestion" data-prompt="Un chalet chaleureux au milieu d'une forêt enneigée, lumière dorée, photographie cinématographique">Chalet enneigé</button>
+            <button type="button" class="suggestion" data-prompt="Un portrait de renard cosmique, détails lumineux, art digital fantastique">Renard cosmique</button>
+            <button type="button" class="suggestion" data-prompt="Une ville futuriste au bord de l'océan, coucher de soleil, concept art détaillé">Ville futuriste</button>
+          </div>
+          <div class="generate-row">
+            <p class="privacy-note"><span>✦</span> Ta création apparaîtra dans ton espace de travail.</p>
+            <button id="generate" class="primary-button" type="button"><span class="button-icon">✧</span><span id="generate-label">Générer une image</span><span class="button-arrow">→</span></button>
+          </div>
+          <div id="status" class="status-message" role="status" aria-live="polite"></div>
+        </div>
+
+        <section id="result-panel" class="result-panel" hidden>
+          <div class="result-heading"><div><p class="eyebrow">02 / RÉSULTAT</p><h2>Ta création</h2></div><span class="result-tag">Nouvelle image</span></div>
+          <div class="result-frame"><img id="result" alt="Image générée par FLUX-IA" hidden><div id="result-placeholder" class="result-placeholder"><span>✧</span><p>Ton image générée apparaîtra ici</p></div></div>
+          <div class="result-actions">
+            <button id="download" class="secondary-button" type="button" disabled>↓ Télécharger l'image</button>
+            <button id="save-gallery" class="secondary-button" type="button" disabled>＋ Ajouter à ma galerie</button>
+          </div>
+        </section>
+      </section>
+      
 <section class="workspace" id="videos">
   <div class="prompt-card">
     <h2>Créer une vidéo avec Wan 2.2</h2>
@@ -27,4 +102,21 @@
     </div>
   </div>
 </section>
+ 
+      
+      <section class="gallery-section" id="gallery">
+        <div class="section-heading">
+          <div><p class="eyebrow">03 / TES CRÉATIONS</p><h2>Ma galerie</h2><p class="section-subtitle">Tes images enregistrées sur cet appareil.</p></div>
+          <button id="clear-gallery" class="text-button" type="button" hidden>Vider la galerie</button>
+        </div>
+        <div id="gallery-grid" class="gallery-grid">
+          <div id="gallery-empty" class="gallery-empty"><span>▧</span><strong>Ta galerie est encore vide</strong><p>Génère une image puis ajoute-la à ta galerie pour la retrouver ici.</p></div>
+        </div>
+      </section>
+    </main>
 
+    <footer class="footer"><a class="brand footer-brand" href="./"><span class="brand-mark">F</span><span>FLUX<span class="brand-accent">-IA</span></span></a><p>Imagine. Crée. Partage.</p><span>© <span id="year"></span> FLUX-IA</span></footer>
+  </div>
+  <script src="./app.js" defer></script>
+</body>
+</html>
