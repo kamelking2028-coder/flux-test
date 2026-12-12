@@ -86,11 +86,14 @@ async function getGradioClient() {
       if (!token) {
         throw new Error("HF_KEY absente dans Render.");
       }
-
       return Client.connect(
         "hf-Asdqqq/wan2-2-i2v-v3",
-        { token }
-      );
+         {
+           token,
+           events: ["data", "status"]
+         }
+     );
+      
     })().catch(error => {
       gradioClientPromise = null;
       throw error;
