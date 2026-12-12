@@ -20,7 +20,8 @@
       <nav class="top-nav" aria-label="Navigation principale">
         <a class="nav-link active" href="#images">Images</a>
         <a class="nav-link" href="#gallery">Ma galerie</a>
-        <span class="coming-soon">Vidéos <span>Bientôt</span></span>
+        <a class="nav-link" href="#videos">Vidéos</a>
+        
       </nav>
       <span class="status-pill"><i></i> Studio IA</span>
     </header>
@@ -71,6 +72,37 @@
             <button id="save-gallery" class="secondary-button" type="button" disabled>＋ Ajouter à ma galerie</button>
           </div>
         </section>
+      </section>
+       
+      <section class="workspace" id="videos">
+          <div class="prompt-card">
+             <h2>Créer une vidéo avec Wan 2.2</h2>
+             <p>Choisis une image et décris le mouvement souhaité.</p>
+
+             <label for="video-image">Image de départ</label>
+             <input
+                 type="file"
+                 id="video-image"
+                 accept="image/*"
+             >
+
+             <label for="video-prompt">Description de la vidéo</label>
+             <textarea
+                id="video-prompt"
+                placeholder="Exemple : la caméra avance doucement, les cheveux bougent au vent..."
+             ></textarea>
+
+             <button class="primary-button" id="generate-video">
+                  Générer la vidéo
+             </button>
+             <p id="video-status"></p>
+             <div id="video-result-panel" hidden>
+                <video id="video-result" controls playsinline></video>
+                <a id="video-download" download="flux-ia-video.mp4">
+                  Télécharger la vidéo
+                </a>
+             </div>
+          </div>
       </section>
 
       <section class="gallery-section" id="gallery">
