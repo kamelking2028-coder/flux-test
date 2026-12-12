@@ -94,9 +94,11 @@
 
              <button class="primary-button" id="generate-video">
                   Générer la vidéo
-             </button>
-             <p id="video-status"></p>
-             <div id="video-result-panel" hidden>
+             </button
+             <p id="video-status" class="status-message" role="status"></p>
+
+             <video id="video-result" controls playsinline width="100%"></video>
+             
                 <video id="video-result" controls playsinline></video>
                 <a id="video-download" download="flux-ia-video.mp4">
                   Télécharger la vidéo
